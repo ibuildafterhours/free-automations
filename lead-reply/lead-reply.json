@@ -1,0 +1,327 @@
+{
+  "name": "Lead reply",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Send us a message",
+        "formDescription": "Tell us what you need and we'll get back to you.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "fieldName": "name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone (optional)",
+              "fieldName": "phone",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "How can we help?",
+              "fieldName": "message",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "path": "enquiry",
+          "buttonLabel": "Send message",
+          "appendAttribution": false,
+          "ignoreBots": true,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thanks, we've got your message. Check your email for a reply."
+            }
+          }
+        }
+      },
+      "id": "5b0c5b0e-0001-4000-8000-000000000001",
+      "name": "Enquiry form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5b0c5b0e-0001-4000-8000-0000000000ff"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "businessName",
+              "type": "string",
+              "value": "Your Business"
+            },
+            {
+              "id": "s2",
+              "name": "businessEmail",
+              "type": "string",
+              "value": "you@example.com"
+            },
+            {
+              "id": "s3",
+              "name": "replyTime",
+              "type": "string",
+              "value": "by the next working day"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b0c5b0e-0001-4000-8000-000000000002",
+      "name": "Your details (edit me)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Leads",
+        "columns": {
+          "column": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "5b0c5b0e-0001-4000-8000-000000000003",
+      "name": "Find or create Leads table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $('Enquiry form').item.json.name }}",
+            "email": "={{ $('Enquiry form').item.json.email }}",
+            "phone": "={{ $('Enquiry form').item.json.phone }}",
+            "message": "={{ $('Enquiry form').item.json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "5b0c5b0e-0001-4000-8000-000000000004",
+      "name": "Save lead",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ /^[^\\s@,;<>\"]+@[^\\s@,;<>\"]+\\.[^\\s@,;<>\"]+$/.test($('Enquiry form').item.json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5b0c5b0e-0001-4000-8000-000000000007",
+      "name": "One valid email address?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Your details (edit me)').item.json.businessEmail }}",
+        "toEmail": "={{ $('Enquiry form').item.json.email }}",
+        "subject": "=We got your message - {{ $('Your details (edit me)').item.json.businessName }}",
+        "emailFormat": "text",
+        "text": "=Hi {{ $('Enquiry form').item.json.name.trim().split(/\\s+/)[0].match(/^[\\p{L}\\p{M}'’-]{1,30}$/u)?.[0] ?? 'there' }},\n\nThanks for getting in touch. We've got your message and will reply {{ $('Your details (edit me)').item.json.replyTime }}.\n\nIf you want to add anything, just reply to this email.\n\n{{ $('Your details (edit me)').item.json.businessName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5b0c5b0e-0001-4000-8000-000000000005",
+      "name": "Reply to lead",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        -100
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Greets by first name only if it looks like a name, so nobody can use this form to send links to strangers."
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Your details (edit me)').item.json.businessEmail }}",
+        "toEmail": "={{ $('Your details (edit me)').item.json.businessEmail }}",
+        "subject": "=New lead: {{ $('Enquiry form').item.json.name }}",
+        "emailFormat": "text",
+        "text": "=Name: {{ $('Enquiry form').item.json.name }}\nEmail: {{ $('Enquiry form').item.json.email }}\nPhone: {{ $('Enquiry form').item.json.phone || 'not given' }}\n\n{{ $('Enquiry form').item.json.message }}\n\n---\n{{ $('Reply to lead').isExecuted && !$('Reply to lead').item.json.error ? 'An automatic reply was sent.' : 'The automatic reply was NOT sent. Please contact them yourself.' }}{{ $('Save lead').item.json.id ? '' : '\\nThis lead was NOT saved to the Leads table. Keep this email.' }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ /^[^\\s@,;<>\"]+@[^\\s@,;<>\"]+\\.[^\\s@,;<>\"]+$/.test($('Enquiry form').item.json.email) ? $('Enquiry form').item.json.email : '' }}"
+        }
+      },
+      "id": "5b0c5b0e-0001-4000-8000-000000000006",
+      "name": "Alert owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Enquiry form": {
+      "main": [
+        [
+          {
+            "node": "Your details (edit me)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your details (edit me)": {
+      "main": [
+        [
+          {
+            "node": "Find or create Leads table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find or create Leads table": {
+      "main": [
+        [
+          {
+            "node": "Save lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save lead": {
+      "main": [
+        [
+          {
+            "node": "One valid email address?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to lead": {
+      "main": [
+        [
+          {
+            "node": "Alert owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One valid email address?": {
+      "main": [
+        [
+          {
+            "node": "Reply to lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
