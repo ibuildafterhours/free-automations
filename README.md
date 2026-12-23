@@ -1,11 +1,12 @@
 # Free automations for small businesses
 
-Two n8n workflows from [@ibuildafterhours](https://www.instagram.com/ibuildafterhours/). Open one, follow its setup guide, and try it on your own computer for free.
+Three n8n workflows from [@ibuildafterhours](https://www.instagram.com/ibuildafterhours/). Open one, follow its setup guide, and try it on your own computer for free.
 
 | You want to | Setup guide | Workflow file |
 | --- | --- | --- |
 | Reply to website enquiries within seconds and get an alert | [Lead reply](lead-reply/README.md) | [lead-reply.json](lead-reply/lead-reply.json) |
 | Remember to follow up on quotes, with nothing sent until you click | [Quote follow-up](quote-follow-up/README.md) | [quote-follow-up.json](quote-follow-up/quote-follow-up.json) |
+| Remind customers the day before, and hear at once if they can't come | [Appointment reminder](appointment-reminder/README.md) | [appointment-reminder.json](appointment-reminder/appointment-reminder.json) |
 
 To download a workflow, open its file and press the download button above the code.
 
