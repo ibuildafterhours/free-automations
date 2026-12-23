@@ -12,3 +12,5 @@ Four n8n workflows from [@ibuildafterhours](https://www.instagram.com/ibuildafte
 To download a workflow, open its file and press the download button above the code.
 
 Read "Before a real business uses it" in each guide before you use one with customers.
+
+**Want help?** I can [set one up with you](SETUP.md) on a video call.
