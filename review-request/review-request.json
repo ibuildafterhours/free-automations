@@ -1,0 +1,255 @@
+{
+  "name": "Review request",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "I finished a job",
+        "formDescription": "Fill this in after every job. They'll get one email asking for an honest review.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Customer's name",
+              "fieldName": "name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Customer's email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "path": "job-done",
+          "buttonLabel": "Save",
+          "appendAttribution": false,
+          "ignoreBots": true,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Saved. They'll get one email with your review link."
+            }
+          }
+        }
+      },
+      "id": "5b0c5b0e-0004-4000-8000-000000000001",
+      "name": "Job form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5b0c5b0e-0004-4000-8000-0000000000ff"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "businessName",
+              "type": "string",
+              "value": "Your Business"
+            },
+            {
+              "id": "s2",
+              "name": "businessEmail",
+              "type": "string",
+              "value": "you@example.com"
+            },
+            {
+              "id": "s3",
+              "name": "reviewLink",
+              "type": "string",
+              "value": "PASTE YOUR GOOGLE REVIEW LINK HERE"
+            },
+            {
+              "id": "s4",
+              "name": "hoursAfter",
+              "type": "number",
+              "value": 24
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b0c5b0e-0004-4000-8000-000000000002",
+      "name": "Your details (edit me)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ /^https:\\/\\/\\S+$/.test($json.reviewLink.trim()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5b0c5b0e-0004-4000-8000-000000000003",
+      "name": "Review link added?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.hoursAfter }}",
+        "unit": "hours"
+      },
+      "name": "Wait a day",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "webhookId": "5b0c5b0e-0004-4000-8000-0000000000fc",
+      "id": "5b0c5b0e-0004-4000-8000-000000000004",
+      "position": [
+        660,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Your details (edit me)').item.json.businessEmail }}",
+        "toEmail": "={{ $('Job form').item.json.email }}",
+        "subject": "=How did we do? {{ $('Your details (edit me)').item.json.businessName }}",
+        "emailFormat": "text",
+        "text": "=Hi {{ $('Job form').item.json.name.trim().split(/\\s+/)[0].match(/^[\\p{L}\\p{M}'’-]{1,30}$/u)?.[0] ?? 'there' }},\n\nThank you for choosing {{ $('Your details (edit me)').item.json.businessName }}.\n\nWould you leave us an honest review on Google? Good or bad, it helps other people choose, and it helps us get better.\n\n{{ $('Your details (edit me)').item.json.reviewLink.trim() }}\n\nIf something wasn't right, you can also reply to this email and we'll read it.\n\nThis is the only email we'll send about this job.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5b0c5b0e-0004-4000-8000-000000000005",
+      "name": "Ask for a review",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Your details (edit me)').item.json.businessEmail }}",
+        "toEmail": "={{ $('Your details (edit me)').item.json.businessEmail }}",
+        "subject": "=Review request not sent: {{ $('Job form').item.json.name }}",
+        "emailFormat": "text",
+        "text": "=The review request to {{ $('Job form').item.json.name }} ({{ $('Job form').item.json.email }}) was NOT sent.\n\nCheck two things, then send them your review link yourself:\n1. Is their email address right?\n2. Is your Google review link in \"Your details (edit me)\"? It starts with https://",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5b0c5b0e-0004-4000-8000-000000000006",
+      "name": "Tell owner it was not sent",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Job form": {
+      "main": [
+        [
+          {
+            "node": "Your details (edit me)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your details (edit me)": {
+      "main": [
+        [
+          {
+            "node": "Review link added?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review link added?": {
+      "main": [
+        [
+          {
+            "node": "Wait a day",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell owner it was not sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait a day": {
+      "main": [
+        [
+          {
+            "node": "Ask for a review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for a review": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Tell owner it was not sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
